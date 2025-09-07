@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Firebase Test</title>
+</head>
+<body>
+    <h1>Simple Firebase Test</h1>
+    <button onclick="testConnection()">Test Firebase Connection</button>
+    <button onclick="testSave()">Test Save Data</button>
+    <div id="results"></div>
+
+    <!-- Firebase CDN v12 -->
+    <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-analytics-compat.js"></script>
+
+    <script>
+        // Firebase config
+        const firebaseConfig = {
+            apiKey: "AIzaSyANaVPlaCEm_c8viZVFfagOaPp6NNMkadY",
+            authDomain: "irateyou-44a1b.firebaseapp.com",
+            projectId: "irateyou-44a1b",
+            storageBucket: "irateyou-44a1b.firebasestorage.app",
+            messagingSenderId: "163419414247",
+            appId: "1:163419414247:web:d80134061fced221140c42",
+            measurementId: "G-C0NS5FSLNF"
+        };
+
+        // Initialize Firebase
+        const app = firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const analytics = firebase.analytics();
+
+        console.log('Firebase app:', app);
+        console.log('Firebase db:', db);
+
+        function testConnection() {
+            const results = document.getElementById('results');
+            try {
+                results.innerHTML = '<p style="color: green;">✅ Firebase connected! App: ' + app.name + '</p>';
+                console.log('Firebase connection test passed');
+            } catch (error) {
+                results.innerHTML = '<p style="color: red;">❌ Connection error: ' + error.message + '</p>';
+                console.error('Connection error:', error);
+            }
+        }
+
+        async function testSave() {
+            const results = document.getElementById('results');
+            try {
+                results.innerHTML = '<p>🔄 Saving test data...</p>';
+                
+                const testData = {
+                    username: 'test_user_' + Date.now(),
+                    rating: 8.5,
+                    category: 'Excellent',
+                    raterId: 'test_rater_123',
+                    date: new Date().toISOString(),
+                    test: true
+                };
+
+                console.log('Attempting to save:', testData);
+                
+                const docRef = await db.collection('testRatings').add(testData);
+                console.log('Document written with ID: ', docRef.id);
+                
+                results.innerHTML = '<p style="color: green;">✅ Data saved! ID: ' + docRef.id + '</p>';
+            } catch (error) {
+                results.innerHTML = '<p style="color: red;">❌ Save error: ' + error.message + '</p>';
+                console.error('Save error:', error);
+            }
+        }
+    </script>
+</body>
+</html>
+

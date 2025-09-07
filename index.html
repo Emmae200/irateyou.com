@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>iRateYou - Rate Her Beauty & Personality</title>
+  <link rel="icon" type="image" href="img/logo.png">
+  <link rel="stylesheet" href="styles.css">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <!-- Google Analytics -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-V43KWSR1ZZ"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-V43KWSR1ZZ');
+  </script>
+</head>
+<body>
+  <nav>
+    <div class="nav-container">
+      <div class="logo">
+        <a href="index.html" class="logo-link">
+          <img src="img/logo2.png" alt="iRateYou Logo" class="nav-logo">
+          <span>iRateYou</span>
+        </a>
+      </div>
+      <ul>
+        <li><a href="search.html"><i class="fas fa-search"></i> <span>Search</span></a></li>
+        <li><a href="about.html"><i class="fas fa-info-circle"></i> <span>About</span></a></li>
+        <li><a href="#" onclick="showHistory()"><i class="fas fa-history"></i> <span>History</span></a></li>
+        <li><a href="#" onclick="showStats()"><i class="fas fa-chart-bar"></i> <span>Stats</span></a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main>
+    <!-- Welcome Screen -->
+    <div id="welcome-container" class="container active">
+      <div class="welcome-content">
+        <h1><i class="fas fa-star"></i> iRateYou.com</h1>
+        <p class="tagline">Rate her beauty, personality, and overall appeal</p>
+        
+        <div class="preferences-section">
+          <h2><i class="fas fa-cog"></i> Your Preferences</h2>
+          <p>Set your preferences to get more accurate ratings</p>
+          
+          <div class="preference-group">
+            <label><i class="fas fa-ruler-vertical"></i> Preferred Height:</label>
+            <select id="heightPreference" class="preference-select">
+              <option value="tall">Tall (5'8"+)</option>
+              <option value="average">Average (5'4"-5'7")</option>
+              <option value="short">Short (under 5'4")</option>
+              <option value="both">No Preference</option>
+            </select>
+          </div>
+
+          <div class="preference-group">
+            <label><i class="fas fa-palette"></i> Preferred Skin Tone:</label>
+            <select id="skinPreference" class="preference-select">
+              <option value="light">Light Skinned</option>
+              <option value="dark">Dark Skinned</option>
+              <option value="both">No Preference</option>
+            </select>
+          </div>
+
+          <div class="preference-group">
+            <label><i class="fas fa-heart"></i> Rating Focus:</label>
+            <select id="ratingFocus" class="preference-select">
+              <option value="balanced">Balanced (Beauty + Personality)</option>
+              <option value="beauty">Beauty Focused</option>
+              <option value="personality">Personality Focused</option>
+            </select>
+          </div>
+        </div>
+
+        <button onclick="startRatingFromWelcome()" class="start-btn">
+          <i class="fas fa-play"></i> Start Rating
+        </button>
+      </div>
+    </div>
+
+    <!-- Social Media Input Section -->
+    <div id="name-container" class="container" style="display: none;">
+      <div class="name-content">
+        <h1><i class="fas fa-user"></i> Who Are You Rating?</h1>
+        <p class="name-tagline">Enter their Instagram or Snapchat username (optional)</p>
+        
+        <div class="name-input-section">
+          <div class="name-input-group">
+            <label for="socialMediaUsername"><i class="fas fa-at"></i> Instagram/Snapchat Username:</label>
+            <input type="text" id="socialMediaUsername" placeholder="Enter @username..." class="name-input">
+            <small class="name-hint">This will be saved with your rating for future reference</small>
+          </div>
+          
+          <div class="name-actions">
+            <button onclick="skipName()" class="skip-btn">
+              <i class="fas fa-forward"></i> Skip & Continue
+            </button>
+            <button onclick="continueWithName()" class="continue-btn">
+              <i class="fas fa-check"></i> Continue with Username
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rating Questions -->
+    <div id="rating-container" class="container" style="display: none;">
+      <div class="rating-header">
+        <h1><i class="fas fa-star"></i> Rating Questions</h1>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <p class="progress-text">Question <span id="current-question">1</span> of <span id="total-questions">12</span></p>
+      </div>
+
+      <div class="question-container" id="question-container">
+        <!-- Questions will be dynamically loaded here -->
+      </div>
+
+      <div class="navigation-buttons">
+        <button onclick="previousQuestion()" id="prev-btn" class="nav-btn" style="display: none;">
+          <i class="fas fa-chevron-left"></i> Previous
+        </button>
+        <button onclick="nextQuestion()" id="next-btn" class="nav-btn">
+          Next <i class="fas fa-chevron-right"></i>
+        </button>
+        <button onclick="calculateFinalScore()" id="finish-btn" class="nav-btn finish-btn" style="display: none;">
+          <i class="fas fa-calculator"></i> Calculate Rating
+        </button>
+      </div>
+    </div>
+
+    <!-- Results Screen -->
+    <div id="results-container" class="container" style="display: none;">
+      <div class="results-content">
+        <h1><i class="fas fa-trophy"></i> Rating Results</h1>
+        
+        <div class="score-display">
+          <div class="score-circle">
+            <span id="final-score">0</span>
+            <span class="score-max">/10</span>
+          </div>
+          <h2 id="rating-category">Category</h2>
+        </div>
+
+        <div class="score-breakdown">
+          <h3><i class="fas fa-chart-pie"></i> Score Breakdown</h3>
+          <div id="breakdown-chart"></div>
+        </div>
+
+        <div class="action-buttons">
+          <button onclick="saveRating()" class="action-btn save-btn">
+            <i class="fas fa-save"></i> Save Rating
+          </button>
+          <button onclick="shareRating()" class="action-btn share-btn">
+            <i class="fas fa-share"></i> Share Result
+          </button>
+          <button onclick="startNewRating()" class="action-btn new-btn">
+            <i class="fas fa-plus"></i> Rate Another
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- History Modal -->
+    <div id="history-modal" class="modal" style="display: none;">
+      <div class="modal-content">
+        <span class="close" onclick="closeModal('history-modal')">&times;</span>
+        <h2><i class="fas fa-history"></i> Rating History</h2>
+        <div id="history-list"></div>
+      </div>
+    </div>
+
+    <!-- Stats Modal -->
+    <div id="stats-modal" class="modal" style="display: none;">
+      <div class="modal-content">
+        <span class="close" onclick="closeModal('stats-modal')">&times;</span>
+        <h2><i class="fas fa-chart-bar"></i> Your Statistics</h2>
+        <div id="stats-content"></div>
+      </div>
+    </div>
+
+    <!-- Custom UI Popup -->
+    <div id="custom-popup" class="custom-popup">
+      <div class="popup-content">
+        <i id="popup-icon" class="popup-icon"></i>
+        <h3 id="popup-title" class="popup-title"></h3>
+        <p id="popup-message" class="popup-message"></p>
+        <div id="popup-buttons" class="popup-buttons"></div>
+      </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay">
+      <div class="loading-content">
+        <div class="loading-spinner"></div>
+        <div id="loading-text" class="loading-text">Saving...</div>
+        <div id="loading-subtext" class="loading-subtext">Please wait while we save your rating</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Firebase CDN v12 -->
+  <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-analytics-compat.js"></script>
+  
+  <!-- Firebase Configuration -->
+  <script src="firebase-config.js"></script>
+  
+  <!-- Rating Service -->
+  <script src="firebase-rating-service.js"></script>
+  
+  <!-- UI Helpers -->
+  <script src="ui-helpers.js"></script>
+  
+  <!-- Main Script -->
+  <script src="script.js"></script>
+  
+  <!-- Initialize Everything -->
+  <script>
+    // Initialize Firebase and rating service after everything loads
+    document.addEventListener('DOMContentLoaded', function() {
+      // Initialize Firebase
+      initializeFirebase();
+      
+      // Wait a moment for Firebase to initialize, then create rating service
+      setTimeout(() => {
+        if (window.firebaseDb) {
+          window.ratingService = new RatingService();
+          console.log('Firebase rating service initialized');
+        } else {
+          console.log('Firebase not available, using localStorage only');
+        }
+      }, 100);
+    });
+  </script>
+</body>
+</html>

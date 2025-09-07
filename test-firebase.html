@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Firebase Test</title>
+</head>
+<body>
+    <h1>Firebase Test</h1>
+    <button onclick="testFirebase()">Test Firebase Connection</button>
+    <button onclick="testSaveData()">Test Save Data</button>
+    <div id="results"></div>
+
+    <!-- Firebase CDN v12 -->
+    <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore-compat.js"></script>
+    
+    <!-- Firebase Configuration -->
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyANaVPlaCEm_c8viZVFfagOaPp6NNMkadY",
+            authDomain: "irateyou-44a1b.firebaseapp.com",
+            projectId: "irateyou-44a1b",
+            storageBucket: "irateyou-44a1b.firebasestorage.app",
+            messagingSenderId: "163419414247",
+            appId: "1:163419414247:web:d80134061fced221140c42",
+            measurementId: "G-C0NS5FSLNF"
+        };
+
+        // Initialize Firebase
+        const app = firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+    </script>
+
+    <script>
+        function testFirebase() {
+            const results = document.getElementById('results');
+            try {
+                results.innerHTML = '<p style="color: green;">✅ Firebase initialized successfully!</p>';
+                console.log('Firebase app:', app);
+                console.log('Firebase db:', db);
+            } catch (error) {
+                results.innerHTML = '<p style="color: red;">❌ Firebase error: ' + error.message + '</p>';
+                console.error('Firebase error:', error);
+            }
+        }
+
+        async function testSaveData() {
+            const results = document.getElementById('results');
+            try {
+                results.innerHTML = '<p>🔄 Testing data save...</p>';
+                
+                const testData = {
+                    username: 'test_user_' + Date.now(),
+                    rating: 8.5,
+                    category: 'Excellent',
+                    raterId: 'test_rater_123',
+                    date: new Date().toISOString(),
+                    test: true
+                };
+
+                await db.collection('testRatings').add(testData);
+                results.innerHTML = '<p style="color: green;">✅ Data saved successfully! Check Firebase Console.</p>';
+                console.log('Data saved:', testData);
+            } catch (error) {
+                results.innerHTML = '<p style="color: red;">❌ Save error: ' + error.message + '</p>';
+                console.error('Save error:', error);
+            }
+        }
+    </script>
+</body>
+</html>
+

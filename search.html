@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Search Ratings - iRateYou.com</title>
+  <link rel="icon" type="image" href="img/logo2.png">
+  <link rel="stylesheet" href="styles.css">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <!-- Google Analytics -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-V43KWSR1ZZ"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-V43KWSR1ZZ');
+  </script>
+</head>
+<body>
+  <nav>
+    <div class="nav-container">
+      <div class="logo">
+        <a href="index.html" class="logo-link">
+          <img src="img/logo2.png" alt="iRateYou Logo" class="nav-logo">
+          <span>iRateYou</span>
+        </a>
+      </div>
+      <ul>
+        <li><a href="index.html"><i class="fas fa-plus"></i> <span>Rate</span></a></li>
+        <li><a href="search.html"><i class="fas fa-search"></i> <span>Search</span></a></li>
+        <li><a href="about.html"><i class="fas fa-info-circle"></i> <span>About</span></a></li>
+        <li><a href="#" onclick="showMyRatings()"><i class="fas fa-user"></i> <span>My Ratings</span></a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main>
+    <!-- Search Section -->
+    <div id="search-container" class="container active">
+      <div class="search-content">
+        <h1><i class="fas fa-search"></i> Search Public Ratings</h1>
+        <p class="search-tagline">Look up ratings for any Instagram or Snapchat username</p>
+        
+        <div class="search-section">
+          <div class="search-input-group">
+            <label for="searchUsername"><i class="fas fa-at"></i> Username:</label>
+            <input type="text" id="searchUsername" placeholder="Enter @username..." class="search-input">
+            <button onclick="searchRatings()" class="search-btn">
+              <i class="fas fa-search"></i> Search
+            </button>
+          </div>
+          <small class="search-hint">Enter Instagram or Snapchat username (with or without @)</small>
+        </div>
+
+        <!-- Search Results -->
+        <div id="search-results" class="search-results" style="display: none;">
+          <!-- Results will be populated here -->
+        </div>
+      </div>
+    </div>
+
+    <!-- My Ratings Modal -->
+    <div id="my-ratings-modal" class="modal" style="display: none;">
+      <div class="modal-content">
+        <span class="close" onclick="closeModal('my-ratings-modal')">&times;</span>
+        <h2><i class="fas fa-user"></i> My Public Ratings</h2>
+        <div id="my-ratings-list"></div>
+      </div>
+    </div>
+
+    <!-- Custom UI Popup -->
+    <div id="custom-popup" class="custom-popup">
+      <div class="popup-content">
+        <i id="popup-icon" class="popup-icon"></i>
+        <h3 id="popup-title" class="popup-title"></h3>
+        <p id="popup-message" class="popup-message"></p>
+        <div id="popup-buttons" class="popup-buttons"></div>
+      </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay">
+      <div class="loading-content">
+        <div class="loading-spinner"></div>
+        <div id="loading-text" class="loading-text">Saving...</div>
+        <div id="loading-subtext" class="loading-subtext">Please wait while we save your rating</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Firebase CDN v12 -->
+  <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/12.2.1/firebase-analytics-compat.js"></script>
+  
+  <!-- Firebase Configuration -->
+  <script src="firebase-config.js"></script>
+  
+  <!-- Rating Service -->
+  <script src="firebase-rating-service.js"></script>
+  
+  <!-- UI Helpers -->
+  <script src="ui-helpers.js"></script>
+  
+  <!-- Initialize Everything -->
+  <script>
+    // Initialize Firebase and rating service after everything loads
+    document.addEventListener('DOMContentLoaded', function() {
+      // Initialize Firebase
+      initializeFirebase();
+      
+      // Wait a moment for Firebase to initialize, then create rating service
+      setTimeout(() => {
+        if (window.firebaseDb) {
+          window.ratingService = new RatingService();
+          console.log('Firebase rating service initialized');
+        } else {
+          console.log('Firebase not available, using localStorage only');
+        }
+      }, 100);
+    });
+    
+    // Search function
+    window.searchRatings = async function() {
+      const usernameInput = document.getElementById('searchUsername');
+      const username = usernameInput.value.trim();
+      
+      if (!username) {
+        showWarning('Username Required', 'Please enter a username to search');
+        return;
+      }
+      
+      // Show loading
+      const resultsDiv = document.getElementById('search-results');
+      resultsDiv.style.display = 'block';
+      resultsDiv.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i> Searching...</div>';
+      
+      try {
+        // Remove @ if present
+        const cleanUsername = username.replace('@', '');
+        const ratings = await ratingService.searchRatingsByUsername(cleanUsername);
+        
+        if (ratings.length === 0) {
+          resultsDiv.innerHTML = `
+            <div class="no-results">
+              <i class="fas fa-search"></i>
+              <h3>No ratings found</h3>
+              <p>No public ratings found for <strong>@${cleanUsername}</strong></p>
+              <p>Be the first to rate this person!</p>
+              <a href="index.html" class="rate-btn">
+                <i class="fas fa-star"></i> 
+                <span class="btn-text">Rate @${cleanUsername}</span>
+              </a>
+            </div>
+          `;
+        } else {
+          const stats = ratingService.calculateStats(ratings);
+          const currentUserId = ratingService.getAnonymousUserId();
+          
+          resultsDiv.innerHTML = `
+            <div class="search-header">
+              <h2><i class="fas fa-user"></i> @${cleanUsername}</h2>
+              <div class="stats-summary">
+                <div class="stat-item">
+                  <span class="stat-number">${stats.averageRating}</span>
+                  <span class="stat-label">Average</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-number">${stats.totalRatings}</span>
+                  <span class="stat-label">Total Ratings</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-number">${stats.highestRating}</span>
+                  <span class="stat-label">Highest</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-number">${stats.lowestRating}</span>
+                  <span class="stat-label">Lowest</span>
+                </div>
+              </div>
+            </div>
+            
+            <div class="ratings-list">
+              ${ratings.map(rating => `
+                <div class="rating-item">
+                  <div class="rating-score">${rating.rating}/10</div>
+                  <div class="rating-details">
+                    <div class="rating-category">${rating.category}</div>
+                    <div class="rating-date">${new Date(rating.date).toLocaleDateString()}</div>
+                  </div>
+                  ${rating.raterId === currentUserId ? `
+                    <button onclick="deleteMyRating('${rating.id}')" class="delete-btn" title="Delete my rating">
+                      <i class="fas fa-trash"></i>
+                    </button>
+                  ` : ''}
+                </div>
+              `).join('')}
+            </div>
+            
+            <div class="rate-this-person">
+              <a href="index.html?username=${encodeURIComponent(cleanUsername)}" class="rate-btn">
+                <i class="fas fa-star"></i> 
+                <span class="btn-text">Rate @${cleanUsername}</span>
+              </a>
+            </div>
+          `;
+        }
+      } catch (error) {
+        console.error('Search error:', error);
+        resultsDiv.innerHTML = `
+          <div class="error">
+            <i class="fas fa-exclamation-triangle"></i>
+            <h3>Search Error</h3>
+            <p>Failed to search ratings. Please try again.</p>
+          </div>
+        `;
+      }
+    };
+    
+    // Delete rating function
+    window.deleteMyRating = async function(ratingId) {
+      showConfirm(
+        'Delete Rating',
+        'Are you sure you want to delete this rating? This action cannot be undone.',
+        async () => {
+          const result = await ratingService.deleteRating(ratingId);
+          if (result.success) {
+            showSuccess('Rating Deleted', result.message);
+            // Refresh search results
+            const usernameInput = document.getElementById('searchUsername');
+            if (usernameInput.value.trim()) {
+              searchRatings();
+            }
+          } else {
+            showWarning('Delete Failed', result.message);
+          }
+        },
+        () => {
+          // User cancelled, do nothing
+        }
+      );
+    };
+    
+    // Show my ratings
+    window.showMyRatings = async function() {
+      document.getElementById('my-ratings-modal').style.display = 'block';
+      const myRatingsList = document.getElementById('my-ratings-list');
+      myRatingsList.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i> Loading...</div>';
+      
+      try {
+        const ratings = await ratingService.getUserRatings();
+        
+        if (ratings.length === 0) {
+          myRatingsList.innerHTML = '<p class="no-ratings">You haven\'t made any public ratings yet.</p>';
+        } else {
+          myRatingsList.innerHTML = ratings.map(rating => `
+            <div class="my-rating-item">
+              <div class="rating-info">
+                <div class="username">@${rating.username}</div>
+                <div class="rating-score">${rating.rating}/10 (${rating.category})</div>
+                <div class="rating-date">${new Date(rating.date).toLocaleDateString()}</div>
+              </div>
+              <div class="rating-actions">
+                <button onclick="deleteMyRating('${rating.id}')" class="delete-btn">
+                  <i class="fas fa-trash"></i> Delete
+                </button>
+              </div>
+            </div>
+          `).join('');
+        }
+      } catch (error) {
+        console.error('Error loading my ratings:', error);
+        myRatingsList.innerHTML = '<p class="error">Failed to load your ratings.</p>';
+      }
+    };
+    
+    // Close modal function
+    window.closeModal = function(modalId) {
+      document.getElementById(modalId).style.display = 'none';
+    };
+    
+    // Handle Enter key in search input
+    document.getElementById('searchUsername').addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') {
+        searchRatings();
+      }
+    });
+    
+    // Check for username parameter in URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const usernameParam = urlParams.get('username');
+    if (usernameParam) {
+      document.getElementById('searchUsername').value = usernameParam;
+      searchRatings();
+    }
+  </script>
+
+  <!-- Close modals when clicking outside -->
+  <script>
+    window.onclick = function(event) {
+      if (event.target.classList.contains('modal')) {
+        event.target.style.display = 'none';
+      }
+    }
+  </script>
+</body>
+</html>
